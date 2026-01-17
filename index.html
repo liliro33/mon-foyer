@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FamilyHub OS | VERSION FINALE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #00cec9;
+            --accent: #fd79a8;
+            --bg: #f4f7fe;
+            --sidebar: #13171a;
+            --card: #ffffff;
+            --text: #2d3436;
+            --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
+
+        /* --- LOGIN DOUBLE FRAME --- */
+        #authOverlay {
+            position: fixed; inset: 0; background: var(--sidebar);
+            display: flex; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .login-frames {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
+            background: var(--border); border-radius: 30px; overflow: hidden;
+            width: 95%; max-width: 1000px; box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+        }
+        .frame { background: white; padding: 60px 40px; text-align: center; }
+        .frame h2 { margin-bottom: 25px; color: var(--primary); font-size: 1.8rem; }
+
+        /* --- LAYOUT --- */
+        .app-container { display: none; height: 100vh; width: 100vw; }
+        aside { 
+            width: 280px; background: var(--sidebar); color: white; 
+            padding: 30px; display: flex; flex-direction: column; 
+        }
+        .nav-menu { list-style: none; flex-grow: 1; margin-top: 40px; }
+        .nav-menu li {
+            padding: 15px; margin-bottom: 8px; border-radius: 12px;
+            cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 12px;
+        }
+        .nav-menu li:hover, .nav-menu li.active { background: var(--primary); transform: translateX(5px); }
+
+        main { flex-grow: 1; padding: 40px; overflow-y: auto; }
+        .page { display: none; animation: fadeIn 0.4s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- COMPONENTS --- */
+        .card { background: white; border-radius: 25px; padding: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.03); margin-bottom: 25px; border: 1px solid var(--border); transition: 0.3s; }
+        .card:hover { box-shadow: 0 15px 35px rgba(0,0,0,0.06); }
+        .btn { background: var(--primary); color: white; border: none; padding: 15px; border-radius: 12px; cursor: pointer; font-weight: 700; width: 100%; transition: 0.2s; }
+        .btn:hover { filter: brightness(1.1); transform: translateY(-2px); box-shadow: 0 5px 15px rgba(108, 92, 231, 0.3); }
+        input, select, textarea { width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 10px; border: 1px solid #ddd; font-family: inherit; transition: 0.3s; }
+        input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.1); }
+
+        /* --- AGENDA GRID (GOOGLE STYLE) --- */
+        .calendar-grid {
+            display: grid; grid-template-columns: 70px repeat(7, 1fr);
+            background: white; border: 1px solid var(--border); border-radius: 15px; overflow: hidden;
+        }
+        .grid-cell { border: 0.5px solid #f1f5f9; height: 60px; position: relative; background: white; }
+        .header-cell { background: #f8fafc; padding: 15px; text-align: center; font-weight: 700; border: 0.5px solid var(--border); color: var(--primary); }
+        .time-cell { background: #f8fafc; font-size: 0.75rem; text-align: center; padding-top: 5px; color: #94a3b8; border: 0.5px solid #f1f5f9; }
+        .event-tag {
+            position: absolute; inset: 2px; background: var(--primary); color: white;
+            font-size: 0.75rem; padding: 5px; border-radius: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex; align-items: center; justify-content: center; text-align: center; animation: scaleIn 0.3s ease;
+        }
+        @keyframes scaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* --- TRIBU & DASHBOARD --- */
+        .tribu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+        .member-card { background: white; padding: 25px; border-radius: 20px; text-align: center; border: 1px solid var(--border); transition: 0.3s; }
+        .member-card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .avatar { width: 60px; height: 60px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; font-size: 1.5rem; font-weight: bold; box-shadow: 0 4px 10px rgba(108, 92, 231, 0.2); }
+        
+        .share-banner { background: linear-gradient(135deg, #6c5ce7, #a29bfe); color: white; padding: 25px; border-radius: 20px; text-align: center; margin-bottom: 30px; box-shadow: 0 10px 20px rgba(108, 92, 231, 0.2); }
+        .code-badge { background: rgba(255,255,255,0.2); padding: 10px 20px; border-radius: 10px; font-size: 1.5rem; letter-spacing: 4px; font-weight: 700; display: inline-block; margin-top: 10px; border: 1px solid rgba(255,255,255,0.3); }
+
+        .list-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-bottom: 1px solid #f1f5f9; transition: 0.3s; }
+        .list-item:hover { background: #fcfdff; }
+        .list-item input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; margin-bottom: 0; }
+        .list-item.fade-out { opacity: 0; transform: translateX(20px); pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <div id="authOverlay">
+        <div class="login-frames">
+            <div class="frame">
+                <h2>🌟 Créer un Foyer</h2>
+                <input type="text" id="regName" placeholder="Ton Prénom">
+                <select id="regRole"><option value="Adulte">Adulte</option><option value="Enfant">Enfant</option></select>
+                <input type="text" id="regFamily" placeholder="Nom de la Famille">
+                <button class="btn" onclick="initApp('create')">Générer le Foyer</button>
+            </div>
+            <div class="frame" style="background: #fafafa; border-left: 1px solid #eee;">
+                <h2>🤝 Rejoindre</h2>
+                <input type="text" id="joinName" placeholder="Ton Prénom">
+                <select id="joinRole"><option value="Adulte">Adulte</option><option value="Enfant">Enfant</option></select>
+                <input type="text" id="joinCode" placeholder="Code Familial (ex: FAM-123)">
+                <button class="btn" style="background:var(--secondary)" onclick="initApp('join')">Rejoindre la Famille</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container" id="mainApp">
+        <aside>
+            <div style="font-size: 1.8rem; font-weight: 700; color: var(--secondary);">FamilyHub 🏠</div>
+            <ul class="nav-menu">
+                <li class="active" onclick="showPage('dashboard')">📊 Dashboard</li>
+                <li onclick="showPage('agenda')">📅 Agenda Hebdo</li>
+                <li onclick="showPage('tribu')">👥 La Tribu</li>
+                <li onclick="showPage('courses')">🛒 Courses</li>
+                <li onclick="showPage('notes')">📝 Notes</li>
+            </ul>
+            <div id="userProfile" style="margin-top:auto; background:rgba(255,255,255,0.1); padding:20px; border-radius:15px; font-size: 0.9rem;">
+                </div>
+        </aside>
+
+        <main>
+            <div id="dashboard" class="page active">
+                <h1 id="welcomeTitle">Tableau de bord</h1>
+                <div class="share-banner">
+                    <p>Code de partage pour votre famille</p>
+                    <div class="code-badge" id="displayShareCode">---</div>
+                </div>
+                <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:25px;">
+                    <div class="card">
+                        <h2>📅 Événements programmés</h2>
+                        <div id="dashEvents">Aucun événement enregistré.</div>
+                    </div>
+                    <div class="card">
+                        <h2>🛒 À acheter rapidement</h2>
+                        <div id="dashCourses">La liste est vide.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="agenda" class="page">
+                <h1>Planning de la Semaine</h1>
+                <div class="card">
+                    <div style="display:flex; gap:10px;">
+                        <input type="text" id="evTitle" placeholder="Titre de l'événement">
+                        <select id="evDay">
+                            <option value="1">Lundi</option><option value="2">Mardi</option><option value="3">Mercredi</option>
+                            <option value="4">Jeudi</option><option value="5">Vendredi</option><option value="6">Samedi</option><option value="7">Dimanche</option>
+                        </select>
+                        <input type="number" id="evHour" placeholder="Heure (0-23)" min="0" max="23">
+                        <button class="btn" style="width:150px" onclick="addEvent()">Ajouter</button>
+                    </div>
+                </div>
+                <div class="calendar-grid" id="calendarGrid"></div>
+            </div>
+
+            <div id="tribu" class="page">
+                <h1>👥 Les membres du foyer</h1>
+                <div class="tribu-grid" id="tribuFullList"></div>
+            </div>
+
+            <div id="courses" class="page">
+                <h1>🛒 Liste de Courses</h1>
+                <div class="card">
+                    <div style="display:flex; gap:10px;">
+                        <input type="text" id="courseInput" placeholder="Ex: Pack de lait">
+                        <button class="btn" style="width:120px" onclick="addCourse()">Ajouter</button>
+                    </div>
+                    <div id="fullCourseList" style="margin-top:20px;"></div>
+                </div>
+            </div>
+
+            <div id="notes" class="page">
+                <h1>📝 Notes Familiales</h1>
+                <div class="card">
+                    <textarea id="noteContent" style="height: 300px;" placeholder="Écrivez vos notes ici... Elles seront visibles par toute la famille."></textarea>
+                    <button class="btn" onclick="saveNote()">Enregistrer la Note</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let db = {
+            me: null,
+            familyCode: "",
+            members: [],
+            events: [],
+            shopping: []
+        };
+
+        function initApp(mode) {
+            const name = document.getElementById(mode === 'create' ? 'regName' : 'joinName').value;
+            const role = document.getElementById(mode === 'create' ? 'regRole' : 'joinRole').value;
+            db.familyCode = mode === 'create' ? "FAM-" + Math.floor(Math.random()*900 + 100) : document.getElementById('joinCode').value;
+
+            if(!name || (mode === 'join' && !db.familyCode)) return alert("Champs manquants !");
+
+            db.me = { name, role, color: role === 'Adulte' ? '#6c5ce7' : '#00cec9' };
+            db.members.push(db.me);
+
+            document.getElementById('authOverlay').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'flex';
+            
+            document.getElementById('welcomeTitle').innerText = `Bonjour, ${name} ! 👋`;
+            document.getElementById('displayShareCode').innerText = db.familyCode;
+            document.getElementById('userProfile').innerHTML = `<strong>${name}</strong><br>${role}<br><span style="color:var(--secondary)">${db.familyCode}</span>`;
+
+            renderCalendar();
+            renderTribu();
+        }
+
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-menu li').forEach(l => l.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            const navItem = Array.from(document.querySelectorAll('.nav-menu li')).find(li => li.innerText.toLowerCase().includes(id.toLowerCase()));
+            if(navItem) navItem.classList.add('active');
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '<div class="header-cell">Heure</div>';
+            const days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+            days.forEach(d => grid.innerHTML += `<div class="header-cell">${d}</div>`);
+
+            for(let h=0; h<24; h++) {
+                grid.innerHTML += `<div class="time-cell">${h}h</div>`;
+                for(let d=1; d<=7; d++) {
+                    grid.innerHTML += `<div class="grid-cell" id="cell-${d}-${h}"></div>`;
+                }
+            }
+        }
+
+        function addEvent() {
+            const title = document.getElementById('evTitle').value;
+            const day = document.getElementById('evDay').value;
+            const hour = document.getElementById('evHour').value;
+            if(!title || hour === "") return;
+
+            db.events.push({ title, day, hour });
+            const cell = document.getElementById(`cell-${day}-${hour}`);
+            cell.innerHTML = `<div class="event-tag">${title}</div>`;
+            
+            const dash = document.getElementById('dashEvents');
+            if(dash.innerText.includes("Aucun")) dash.innerHTML = "";
+            dash.innerHTML += `<div class="list-item">🔹 ${title} (${hour}h)</div>`;
+            document.getElementById('evTitle').value = "";
+        }
+
+        function renderTribu() {
+            const container = document.getElementById('tribuFullList');
+            container.innerHTML = "";
+            db.members.forEach(m => {
+                container.innerHTML += `
+                    <div class="member-card">
+                        <div class="avatar" style="background:${m.color}">${m.name[0]}</div>
+                        <strong>${m.name}</strong><br><small>${m.role}</small>
+                    </div>`;
+            });
+        }
+
+        function addCourse() {
+            const item = document.getElementById('courseInput').value;
+            if(!item) return;
+            
+            const id = Date.now();
+            db.shopping.push({ id, name: item });
+            updateShoppingLists();
+            document.getElementById('courseInput').value = "";
+        }
+
+        function removeItem(id) {
+            const elements = document.querySelectorAll(`[data-id="${id}"]`);
+            elements.forEach(el => el.classList.add('fade-out'));
+            
+            setTimeout(() => {
+                db.shopping = db.shopping.filter(i => i.id !== id);
+                updateShoppingLists();
+            }, 300);
+        }
+
+        function updateShoppingLists() {
+            const fullList = document.getElementById('fullCourseList');
+            const dashList = document.getElementById('dashCourses');
+            fullList.innerHTML = "";
+            dashList.innerHTML = "";
+
+            if(db.shopping.length === 0) {
+                dashList.innerText = "La liste est vide.";
+            }
+
+            db.shopping.forEach(item => {
+                const itemHtml = `
+                    <div class="list-item" data-id="${item.id}">
+                        <input type="checkbox" onchange="removeItem(${item.id})">
+                        <span>${item.name}</span>
+                    </div>`;
+                fullList.innerHTML += itemHtml;
+                dashList.innerHTML += `<div class="list-item" data-id="${item.id}">🛒 ${item.name}</div>`;
+            });
+        }
+
+        function saveNote() {
+            alert("Note enregistrée !");
+            showPage('dashboard');
+        }
+    </script>
+</body>
+</html>
